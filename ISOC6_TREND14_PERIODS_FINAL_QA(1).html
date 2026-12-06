@@ -15577,5 +15577,32 @@ $('mdh72Trend14Close')?.addEventListener('click',close);$('mdh72Trend14ViewAll')
 
 .mdh-boundary-legend{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 8px;font-size:12px;font-weight:700;color:#334155}.mdh-boundary-legend span{display:inline-flex;align-items:center;gap:5px}.mdh-boundary-legend i{display:inline-block;width:18px;height:3px;border-radius:2px}
 </style>
+
+<!-- MDH72 SITUATION & SEIZED-VOLUME REPORT NAVIGATION -->
+<script id="mdh72-situation-volume-report-nav">
+(function(){
+  function install(){
+    const host=document.querySelector('#sx-sidebar .sx-side-scroll');
+    if(!host || host.querySelector('[data-key="situation-volume-report"]')) return !!host;
+    const group=document.createElement('div');
+    group.className='sx-group-title';
+    group.textContent='📊 รายงานวิเคราะห์';
+    const btn=document.createElement('button');
+    btn.type='button'; btn.className='sx-side-item'; btn.dataset.key='situation-volume-report';
+    btn.innerHTML='📊 <span>รายงานสรุปสถานการณ์และปริมาณของกลาง</span><em>ใหม่</em>';
+    btn.addEventListener('click',function(){
+      document.querySelectorAll('.sx-side-item').forEach(x=>x.classList.toggle('active',x===btn));
+      if(typeof window.closeSxPanel==='function') window.closeSxPanel();
+      window.location.href='./reports/situation-volume-summary.html';
+    });
+    const anchor=host.querySelector('[data-key="reports"]');
+    if(anchor){anchor.insertAdjacentElement('afterend',group);group.insertAdjacentElement('afterend',btn);}
+    else {host.append(group,btn);}
+    return true;
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+  let n=0;const timer=setInterval(()=>{if(install()||++n>40)clearInterval(timer)},250);
+})();
+</script>
 </body>
 </html>
