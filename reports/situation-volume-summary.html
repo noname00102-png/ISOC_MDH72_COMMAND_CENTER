@@ -33,7 +33,7 @@ footer{text-align:center;color:#80909a;font-size:10px;padding:12px}
 <section class="kpis" id="kpis">
 <div class="kpi"><div class="label">เหตุการณ์</div><div class="value" id="kEvents">—</div><small>นับรหัสเหตุการณ์ไม่ซ้ำ</small></div>
 <div class="kpi"><div class="label">ผู้ต้องหา</div><div class="value" id="kSuspects">—</div><small>รวมตามกติกาแหล่งข้อมูล</small></div>
-<div class="kpi"><div class="label">พื้นที่เกิดเหตุ</div><div class="value" id="kAreas">—</div><small>อำเภอที่พบเหตุการณ์</small></div>
+<div class="kpi"><div class="label">คดี</div><div class="value" id="kCases">—</div><small>Schema ปัจจุบันไม่มี case_id จึงไม่อนุมานจำนวนคดี</small></div><div class="kpi"><div class="label">พื้นที่เกิดเหตุ</div><div class="value" id="kAreas">—</div><small>อำเภอที่พบเหตุการณ์</small></div>
 <div class="kpi"><div class="label">หมวดภัยคุกคาม</div><div class="value" id="kTypes">—</div><small>หมวดที่พบในช่วงเวลา</small></div>
 <div class="kpi"><div class="label">พิกัด GPS</div><div class="value" id="kGps">—</div><small>เหตุการณ์ที่มีพิกัดจริง</small></div>
 <div class="kpi"><div class="label">เหตุการณ์เฝ้าระวัง</div><div class="value" id="kWatch">—</div><small>สถานะจากข้อมูลต้นทาง</small></div>
@@ -71,7 +71,7 @@ async function load(){ $('status').textContent='กำลังอ่านข�
  const {data:sessionData}=await sb.auth.getSession();const session=sessionData?.session;
  let role='viewer',uid=session?.user?.id||null;
  if(uid){const p=await sb.from('profiles').select('role').eq('id',uid).maybeSingle();if(!p.error&&p.data?.role)role=String(p.data.role).toLowerCase();}
- const eventApply=q=>['admin','administrator','ผู้ดูแลระบบ'].includes(role)?q:role==='officer'&&uid?q.or('visibility.eq.public,created_by.eq.'+uid):q.eq('visibility','public');
+ const eventApply=q=>['admin','administrator','ผู้ดูแลระบบ'].includes(role)?q:['officer','เจ้าหน้าที่','เจ้าหน้าที่ปฏิบัติการ'].includes(role)&&uid?q.or('visibility.eq.public,created_by.eq.'+uid):q.eq('visibility','public');
  events=await fetchAll('threats','id,title,threat_type,threat_level,description,district,subdistrict,latitude,longitude,visibility,created_by,status,event_datetime,created_at',eventApply);
  const ids=events.map(x=>x.id);metrics=[];
  for(let i=0;i<ids.length;i+=100){const part=ids.slice(i,i+100);const r=await sb.from('threat_metrics').select('id,threat_id,metric_type,metric_name,value_numeric,unit,source_field,source_type,source_record_id,source_note,created_at').in('threat_id',part);if(r.error)throw r.error;metrics.push(...(r.data||[]));}
@@ -86,7 +86,7 @@ function aggregateMetrics(chosen){const g=new Map();for(const m of chosen){if(m.
 function isWatch(e){return /watch|เฝ้าระวัง|level2|level3|แจ้งเตือน|วิกฤต|สูง/i.test(String(e.threat_level||''))}
 function render(){const rows=selected(),{raw,chosen}=metricSelection(rows),sus=suspectCount(rows,chosen),districts=new Map();for(const e of rows){const d=e.district||'ไม่ระบุ';if(!districts.has(d))districts.set(d,{events:0,suspects:0,gps:0});const x=districts.get(d);x.events++;if(Number.isFinite(Number(e.latitude))&&Number.isFinite(Number(e.longitude)))x.gps++;}
  const areaCount=districts.size,types=new Set(rows.map(e=>e.threat_type).filter(Boolean));
- $('kEvents').textContent=fmt(rows.length);$('kSuspects').textContent=fmt(sus);$('kAreas').textContent=fmt(areaCount);$('kTypes').textContent=fmt(types.size);$('kGps').textContent=fmt(rows.filter(e=>validGPS(e)).length);$('kWatch').textContent=fmt(rows.filter(isWatch).length);
+ $('kEvents').textContent=fmt(rows.length);$('kSuspects').textContent=fmt(sus);$('kCases').textContent='—';$('kAreas').textContent=fmt(areaCount);$('kTypes').textContent=fmt(types.size);$('kGps').textContent=fmt(rows.filter(e=>validGPS(e)).length);$('kWatch').textContent=fmt(rows.filter(isWatch).length);
  renderMetrics(aggregateMetrics(chosen));renderCompare(rows,chosen);renderDistricts(districts,chosen);renderTypes(rows);renderEvents(rows);renderMetricDetails(chosen,raw);renderMap(rows);
 }
 function validGPS(e){const lat=Number(e.latitude),lon=Number(e.longitude);return e.latitude!==null&&e.longitude!==null&&String(e.latitude).trim()!==''&&String(e.longitude).trim()!==''&&Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=-90&&lat<=90&&lon>=-180&&lon<=180}
