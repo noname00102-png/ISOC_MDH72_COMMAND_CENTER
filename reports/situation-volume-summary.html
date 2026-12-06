@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>รายงานสรุปสถานการณ์และปริมาณของกลาง | MDH72</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{--navy:#071b2a;--navy2:#0d2b40;--blue:#164c68;--gold:#d8ad55;--paper:#f3f6f8;--ink:#182d3a;--muted:#667987;--line:#dce4e9;--green:#19845b;--orange:#c77a21;--red:#bd4545}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 Tahoma,"Noto Sans Thai",Arial,sans-serif}
+header{background:linear-gradient(110deg,#061725,#103b55);color:#fff;padding:20px max(18px,calc((100vw - 1440px)/2));border-bottom:4px solid var(--gold)}
+.headrow{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}.kicker{color:#e7c77e;font-size:11px;font-weight:800;letter-spacing:1.3px}.title{font-size:clamp(21px,3vw,30px);font-weight:900;margin:4px 0}.subtitle{color:#c4d5df;font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.btn,select,input{border:1px solid #cad5dc;border-radius:8px;padding:9px 12px;background:#fff;color:#203746;font:inherit}.btn{cursor:pointer;font-weight:800}.btn.primary{background:#d8ad55;color:#172a36;border-color:#d8ad55}.btn.dark{background:#10364e;color:#fff;border-color:#37627a}
+main{max-width:1440px;margin:18px auto;padding:0 18px 36px}.toolbar{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 3px 12px #0b2b4010}.toolbar label{font-size:11px;color:var(--muted);font-weight:800;display:flex;gap:6px;align-items:center}.toolbar .spacer{flex:1}.status{font-size:11px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:14px 0}.kpi{background:#fff;border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:11px;padding:13px;min-width:0;box-shadow:0 4px 14px #0b2b4009}.kpi .label{font-size:11px;color:var(--muted);font-weight:800}.kpi .value{font-size:27px;font-weight:900;color:var(--navy);margin:4px 0}.kpi small{color:var(--muted);font-size:10px}
+.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:12px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px;margin-bottom:12px;min-width:0;box-shadow:0 4px 14px #0b2b4008}.card h2{font-size:15px;margin:0 0 3px;color:var(--navy)}.desc{font-size:10px;color:var(--muted);margin-bottom:12px}.chartrow{display:grid;grid-template-columns:125px 1fr 90px;gap:8px;align-items:center;margin:9px 0;font-size:11px}.track{height:10px;background:#edf1f4;border-radius:9px;overflow:hidden}.bar{height:100%;background:linear-gradient(90deg,#174d6b,#d8ad55);border-radius:9px}.chartvalue{text-align:right;font-weight:800}.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:10px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+#map{height:390px;border-radius:9px;border:1px solid var(--line);z-index:1}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:11px}th,td{padding:9px 8px;border-bottom:1px solid #e8edf0;text-align:left;white-space:nowrap}th{background:#f2f6f8;color:#345061;font-weight:900}td.num{text-align:right;font-variant-numeric:tabular-nums}.tag{display:inline-block;padding:3px 7px;border-radius:20px;background:#edf3f6;color:#315469;font-size:10px}
+.note{background:#fff8e9;border:1px solid #ead7a8;border-radius:9px;padding:10px;color:#755a22;font-size:11px}.muted{color:var(--muted)}.empty{padding:24px;text-align:center;color:var(--muted)}.event{padding:10px 0;border-bottom:1px solid #edf1f3}.event:last-child{border:0}.event strong{display:block;color:#18394d}.event small{color:var(--muted)}
+footer{text-align:center;color:#80909a;font-size:10px;padding:12px}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:1fr}}
+@media(max-width:560px){main{padding:0 10px 25px}.kpis{grid-template-columns:repeat(2,1fr)}.kpi .value{font-size:23px}.chartrow{grid-template-columns:95px 1fr 70px}#map{height:320px}}
+@media print{@page{size:A4 landscape;margin:10mm}body{background:#fff;font-size:10px}header{padding:10px 16px}.toolbar .actions,.toolbar button{display:none!important}main{max-width:none;margin:8px 0;padding:0}.kpis{grid-template-columns:repeat(6,1fr);gap:5px}.kpi,.card{box-shadow:none;break-inside:avoid;padding:8px}.grid{grid-template-columns:1fr 1fr;gap:7px}#map{height:230px}.card{margin-bottom:7px}footer{display:none}}
+</style></head>
+<body>
+<header><div class="headrow"><div><div class="kicker">INTERNAL SECURITY OPERATIONS COMMAND • MDH72</div><div class="title">📊 รายงานสรุปสถานการณ์และปริมาณของกลาง</div><div class="subtitle">กอ.รมน.จังหวัดมุกดาหาร • วิเคราะห์จากข้อมูลเหตุการณ์และ threat_metrics ใน Supabase</div></div><div class="actions"><button class="btn dark" onclick="location.href='../ISOC6_TREND14_PERIODS_FINAL_QA(1).html'">← กลับศูนย์บัญชาการ</button><button class="btn primary" onclick="window.print()">พิมพ์ / PDF A4</button><button class="btn dark" onclick="exportCSV()">Export Excel (CSV)</button></div></div></header>
+<main>
+<section class="toolbar">
+<label>ช่วงเวลา <select id="period"><option value="7">7 วัน</option><option value="14" selected>14 วัน</option><option value="30">30 วัน</option><option value="custom">กำหนดเอง</option><option value="all">ข้อมูลทั้งหมด</option></select></label>
+<label>ตั้งแต่ <input type="date" id="from" disabled></label><label>ถึง <input type="date" id="to" disabled></label>
+<button class="btn primary" id="apply">แสดงรายงาน</button><button class="btn" id="refresh">↻ โหลดใหม่</button><span class="spacer"></span><span class="status" id="status">กำลังเชื่อมต่อ Supabase…</span>
+</section>
+<section class="kpis" id="kpis">
+<div class="kpi"><div class="label">เหตุการณ์</div><div class="value" id="kEvents">—</div><small>นับรหัสเหตุการณ์ไม่ซ้ำ</small></div>
+<div class="kpi"><div class="label">ผู้ต้องหา</div><div class="value" id="kSuspects">—</div><small>รวมตามกติกาแหล่งข้อมูล</small></div>
+<div class="kpi"><div class="label">พื้นที่เกิดเหตุ</div><div class="value" id="kAreas">—</div><small>อำเภอที่พบเหตุการณ์</small></div>
+<div class="kpi"><div class="label">หมวดภัยคุกคาม</div><div class="value" id="kTypes">—</div><small>หมวดที่พบในช่วงเวลา</small></div>
+<div class="kpi"><div class="label">พิกัด GPS</div><div class="value" id="kGps">—</div><small>เหตุการณ์ที่มีพิกัดจริง</small></div>
+<div class="kpi"><div class="label">เหตุการณ์เฝ้าระวัง</div><div class="value" id="kWatch">—</div><small>สถานะจากข้อมูลต้นทาง</small></div>
+</section>
+<div class="grid">
+<div>
+<section class="card"><h2>📦 ปริมาณของกลางตามประเภท</h2><div class="desc">เลือกแหล่งข้อมูลต่อเหตุการณ์ตามลำดับ verified_manual → structured → imported เพื่อป้องกันการบวกข้ามแหล่งโดยอัตโนมัติ</div><div id="metricsChart"><div class="empty">กำลังโหลดข้อมูล…</div></div><div class="note" style="margin-top:12px">ยอดที่แสดงเป็นยอดจากแหล่งข้อมูลที่เลือกตามกติกาป้องกันการนับซ้ำ ไม่รวมข้อมูลต่างแหล่งเข้าด้วยกัน หากพบหลายแหล่งในเหตุการณ์เดียวกัน ระบบจะแสดงการเลือกแหล่งในรายละเอียดและคงข้อมูลต้นทางไว้</div></section>
+<section class="card"><h2>📈 เปรียบเทียบช่วงเวลาก่อนหน้า</h2><div class="desc" id="compareLabel">จำนวนเหตุการณ์และผู้ต้องหา • ช่วงปัจจุบันเทียบช่วงก่อนหน้า</div><div id="compareChart"></div></section>
+<section class="card"><h2>🧭 สรุปตามอำเภอ</h2><div class="tablewrap"><table><thead><tr><th>อำเภอ</th><th>เหตุการณ์</th><th>ผู้ต้องหา</th><th>มี GPS</th></tr></thead><tbody id="districtRows"></tbody></table></div></section>
+</div>
+<div>
+<section class="card"><h2>🗺️ แผนที่เหตุการณ์จังหวัดมุกดาหาร</h2><div class="desc">แสดงเฉพาะเหตุการณ์ที่มี latitude และ longitude จริง • แตะหมุดเพื่อดูข้อมูล</div><div id="map"></div></section>
+<section class="card"><h2>🛡️ สรุป 14 หมวดภัยคุกคาม</h2><div id="typeRows"></div></section>
+<section class="card"><h2>🚨 เหตุการณ์สำคัญในช่วงเวลา</h2><div id="eventsList"></div></section>
+</div></div>
+<section class="card"><h2>🔎 รายละเอียดที่มาของตัวเลขของกลาง</h2><div class="desc">แสดงรายการ metrics ที่นำมาคำนวณ พร้อมรหัสเหตุการณ์ แหล่งข้อมูล และหน่วยต้นฉบับ</div><div class="tablewrap"><table><thead><tr><th>รายการ</th><th>หน่วย</th><th>ยอด</th><th>เหตุการณ์</th><th>แหล่งข้อมูลที่ใช้</th><th>แหล่งอื่นในเหตุการณ์เดียวกัน</th></tr></thead><tbody id="metricDetails"></tbody></table></div></section>
+</main><footer>MDH72 Command Center • ข้อมูลจาก Supabase ตามสิทธิ์ RLS ของผู้ใช้งาน • ไม่สร้างเหตุการณ์หรือปริมาณของกลางขึ้นเอง</footer>
+<script>
+'use strict';
+const SUPABASE_URL='https://riuebseoczwwifxezcwj.supabase.co';
+const SUPABASE_KEY='sb_publishable_G6QyDB6Ux0Rd9yzbuQCCoQ_mkyu7wuO';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=v=>String(v??'').normalize('NFC').trim().toLowerCase().replace(/[\s_-]+/g,'');
+const fmt=n=>Number(n||0).toLocaleString('th-TH',{maximumFractionDigits:2});
+const THREATS=['ยาเสพติด','ผู้หลบหนีเข้าเมือง/ลักลอบข้ามแดน','การค้ามนุษย์','อาชญากรรมข้ามชาติ','ความมั่นคงชายแดน','การลักลอบสินค้า/ของผิดกฎหมาย','ภัยไซเบอร์/ข้อมูลข่าวสาร','ทรัพยากรธรรมชาติและสิ่งแวดล้อม','สาธารณภัย','ปัญหาเศรษฐกิจที่กระทบความมั่นคง','ความขัดแย้งในพื้นที่','การก่อการร้าย/เหตุความรุนแรง','ภัยความมั่นคงรูปแบบใหม่','ภัยเฉพาะกรณี'];
+const SOURCE_PRIORITY=['verified_manual','structured','imported'];
+let events=[],metrics=[],map,markers=[],current={};
+function isoDate(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function parseDate(r){const d=new Date(r.event_datetime||r.created_at||'');return Number.isNaN(d.getTime())?null:d}
+function range(){const p=$('period').value,now=new Date(),end=isoDate(now);if(p==='all')return{start:null,end};if(p==='custom')return{start:$('from').value,end:$('to').value};const n=Number(p),start=new Date(now);start.setDate(start.getDate()-n+1);return{start:isoDate(start),end}}
+function visibleQuery(q){return q.eq('visibility','public')}
+async function fetchAll(table,select,apply){let all=[];for(let from=0;;from+=1000){let q=sb.from(table).select(select).order('created_at',{ascending:false,nullsLast:true}).range(from,from+999);if(apply)q=apply(q);const r=await q;if(r.error)throw r.error;all.push(...(r.data||[]));if((r.data||[]).length<1000)break;}return all}
+async function load(){ $('status').textContent='กำลังอ่านข้อมูลจริงจาก Supabase…';try{
+ const {data:sessionData}=await sb.auth.getSession();const session=sessionData?.session;
+ let role='viewer',uid=session?.user?.id||null;
+ if(uid){const p=await sb.from('profiles').select('role').eq('id',uid).maybeSingle();if(!p.error&&p.data?.role)role=String(p.data.role).toLowerCase();}
+ const eventApply=q=>['admin','administrator','ผู้ดูแลระบบ'].includes(role)?q:role==='officer'&&uid?q.or('visibility.eq.public,created_by.eq.'+uid):q.eq('visibility','public');
+ events=await fetchAll('threats','id,title,threat_type,threat_level,description,district,subdistrict,latitude,longitude,visibility,created_by,status,event_datetime,created_at',eventApply);
+ const ids=events.map(x=>x.id);metrics=[];
+ for(let i=0;i<ids.length;i+=100){const part=ids.slice(i,i+100);const r=await sb.from('threat_metrics').select('id,threat_id,metric_type,metric_name,value_numeric,unit,source_field,source_type,source_record_id,source_note,created_at').in('threat_id',part);if(r.error)throw r.error;metrics.push(...(r.data||[]));}
+ $('status').textContent='เชื่อมต่อแล้ว • เหตุการณ์ '+fmt(events.length)+' • Metrics '+fmt(metrics.length)+' • ใช้สิทธิ์ RLS';render();
+ }catch(e){console.error(e);$('status').textContent='โหลดข้อมูลไม่สำเร็จ: '+(e.message||e);$('kpis').innerHTML='<div class="note" style="grid-column:1/-1">ไม่สามารถอ่านข้อมูลจาก Supabase ได้ ระบบไม่ใช้ข้อมูลตัวอย่างหรือข้อมูลจำลอง • '+esc(e.message||e)+'</div>';}}
+function selected(){const r=range();return events.filter(e=>{const d=parseDate(e);if(!d)return false;const k=isoDate(d);return(!r.start||k>=r.start)&&(!r.end||k<=r.end)})}
+function metricSelection(rows){const ids=new Set(rows.map(e=>String(e.id))),raw=metrics.filter(m=>ids.has(String(m.threat_id)));const groups=new Map();for(const m of raw){const key=[m.threat_id,norm(m.metric_name),norm(m.unit)].join('|');if(!groups.has(key))groups.set(key,[]);groups.get(key).push(m);}
+ const chosen=[];for(const list of groups.values()){const src=SOURCE_PRIORITY.find(s=>list.some(x=>x.source_type===s));const selected=list.filter(x=>x.source_type===src);chosen.push(...selected.map(x=>({...x,_chosenSource:src,_otherSources:[...new Set(list.filter(y=>y.source_type!==src).map(y=>y.source_type))]})));}
+ return{raw,chosen};}
+function suspectCount(rows,chosen){const suspect=chosen.filter(m=>m.metric_type==='person'||/ผู้ต้องหา|suspect/i.test(m.metric_name||''));return suspect.reduce((s,m)=>s+Number(m.value_numeric||0),0)}
+function aggregateMetrics(chosen){const g=new Map();for(const m of chosen){if(m.metric_type==='person'||/ผู้ต้องหา|suspect/i.test(m.metric_name||''))continue;const name=String(m.metric_name||'ไม่ระบุรายการ').normalize('NFC').trim(),unit=String(m.unit||'ไม่ระบุหน่วย').normalize('NFC').trim();const k=name+'|'+unit;if(!g.has(k))g.set(k,{name,unit,total:0,events:new Set(),sources:new Set()});const x=g.get(k);x.total+=Number(m.value_numeric||0);x.events.add(m.threat_id);x.sources.add(m._chosenSource);}return[...g.values()].sort((a,b)=>b.total-a.total);}
+function isWatch(e){return /watch|เฝ้าระวัง|level2|level3|แจ้งเตือน|วิกฤต|สูง/i.test(String(e.threat_level||''))}
+function render(){const rows=selected(),{raw,chosen}=metricSelection(rows),sus=suspectCount(rows,chosen),districts=new Map();for(const e of rows){const d=e.district||'ไม่ระบุ';if(!districts.has(d))districts.set(d,{events:0,suspects:0,gps:0});const x=districts.get(d);x.events++;if(Number.isFinite(Number(e.latitude))&&Number.isFinite(Number(e.longitude)))x.gps++;}
+ const areaCount=districts.size,types=new Set(rows.map(e=>e.threat_type).filter(Boolean));
+ $('kEvents').textContent=fmt(rows.length);$('kSuspects').textContent=fmt(sus);$('kAreas').textContent=fmt(areaCount);$('kTypes').textContent=fmt(types.size);$('kGps').textContent=fmt(rows.filter(e=>validGPS(e)).length);$('kWatch').textContent=fmt(rows.filter(isWatch).length);
+ renderMetrics(aggregateMetrics(chosen));renderCompare(rows,chosen);renderDistricts(districts,chosen);renderTypes(rows);renderEvents(rows);renderMetricDetails(chosen,raw);renderMap(rows);
+}
+function validGPS(e){const lat=Number(e.latitude),lon=Number(e.longitude);return e.latitude!==null&&e.longitude!==null&&e.latitude!==''&&e.longitude!==''&&Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=15.8&&lat<=17.2&&lon>=104.0&&lon<=105.2}
+function renderMetrics(list){const max=Math.max(1,...list.map(x=>x.total));$('metricsChart').innerHTML=list.length?list.slice(0,16).map(x=>'<div class="chartrow"><div>'+esc(x.name)+' <span class="muted">('+esc(x.unit)+')</span></div><div class="track"><div class="bar" style="width:'+Math.max(1,x.total/max*100)+'%"></div></div><div class="chartvalue">'+fmt(x.total)+'</div></div>').join(''):'<div class="empty">ไม่พบ Metrics ในช่วงเวลาที่เลือก</div>'}
+function renderCompare(rows,chosen){const r=range();if(!r.start){$('compareChart').innerHTML='<div class="empty">เลือกช่วง 7 / 14 / 30 วัน เพื่อเปรียบเทียบกับช่วงก่อนหน้า</div>';return}const days=Math.max(1,Math.round((new Date(r.end)-new Date(r.start))/86400000)+1),ps=new Date(r.start);ps.setDate(ps.getDate()-days);const pe=new Date(r.start);pe.setDate(pe.getDate()-1);const prev=events.filter(e=>{const d=parseDate(e);return d&&isoDate(d)>=isoDate(ps)&&isoDate(d)<=isoDate(pe)});const psel=metricSelection(prev).chosen;const vals=[['เหตุการณ์',rows.length,prev.length],['ผู้ต้องหา',suspectCount(rows,chosen),suspectCount(prev,psel)]];const nowTotals=aggregateMetrics(chosen),prevTotals=aggregateMetrics(psel);for(const n of ['ยาบ้า','ยาไอซ์']){const sum=a=>a.filter(x=>norm(x.name).includes(norm(n))).reduce((s,x)=>s+x.total,0);vals.push([n,sum(nowTotals),sum(prevTotals)])}
+ $('compareLabel').textContent=days+' วันปัจจุบัน เทียบ '+days+' วันก่อนหน้า';$('compareChart').innerHTML=vals.map(([n,a,b])=>{const delta=b?((a-b)/b*100):null;return'<div class="chartrow"><div>'+esc(n)+'</div><div><div class="track"><div class="bar" style="width:'+Math.max(1,a/Math.max(1,a,b)*100)+'%"></div></div><small class="muted">ก่อนหน้า '+fmt(b)+'</small></div><div class="chartvalue">'+fmt(a)+'<br><small>'+(delta===null?(a?'ใหม่':'—'):(delta>=0?'+':'')+delta.toFixed(1)+'%')+'</small></div></div>'}).join('')}
+function renderDistricts(d,chosen){const by=new Map();for(const m of chosen.filter(x=>x.metric_type==='person'||/ผู้ต้องหา|suspect/i.test(x.metric_name||''))){const e=events.find(x=>String(x.id)===String(m.threat_id));const k=e?.district||'ไม่ระบุ';by.set(k,(by.get(k)||0)+Number(m.value_numeric||0));}
+ $('districtRows').innerHTML=[...d].sort((a,b)=>b[1].events-a[1].events).map(([n,x])=>'<tr><td>'+esc(n)+'</td><td class="num">'+fmt(x.events)+'</td><td class="num">'+fmt(by.get(n)||0)+'</td><td class="num">'+fmt(x.gps)+'</td></tr>').join('')||'<tr><td colspan="4">ไม่มีข้อมูล</td></tr>'}
+function renderTypes(rows){$('typeRows').innerHTML=THREATS.map(t=>{const n=rows.filter(e=>norm(e.threat_type)===norm(t)||norm(e.threat_type).includes(norm(t))).length;return'<div class="chartrow"><div>'+esc(t)+'</div><div class="track"><div class="bar" style="width:'+Math.max(0,n/Math.max(1,rows.length)*100)+'%"></div></div><div class="chartvalue">'+fmt(n)+'</div></div>'}).join('')}
+function renderEvents(rows){const sorted=[...rows].sort((a,b)=>(parseDate(b)?.getTime()||0)-(parseDate(a)?.getTime()||0));$('eventsList').innerHTML=sorted.length?sorted.slice(0,12).map(e=>'<div class="event"><strong>'+esc(e.title||e.threat_type||'เหตุการณ์')+'</strong><small>'+esc(e.threat_type||'ไม่ระบุหมวด')+' • '+esc(e.district||'ไม่ระบุอำเภอ')+' • '+(parseDate(e)?.toLocaleString('th-TH',{timeZone:'Asia/Bangkok'})||'ไม่ระบุเวลา')+'</small><div>'+esc((e.description||'').slice(0,220))+'</div></div>').join(''):'<div class="empty">ไม่พบเหตุการณ์ในช่วงเวลาที่เลือก</div>'}
+function renderMetricDetails(chosen,raw){const keys=new Set(chosen.map(x=>x.id));const grouped=new Map();for(const m of chosen){const k=norm(m.metric_name)+'|'+norm(m.unit);if(!grouped.has(k))grouped.set(k,{name:m.metric_name,unit:m.unit,total:0,ids:new Set(),sources:new Set(),others:new Set()});const x=grouped.get(k);x.total+=Number(m.value_numeric||0);x.ids.add(m.threat_id);x.sources.add(m._chosenSource);(m._otherSources||[]).forEach(s=>x.others.add(s));}
+ $('metricDetails').innerHTML=[...grouped.values()].sort((a,b)=>b.total-a.total).map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.unit||'—')+'</td><td class="num">'+fmt(x.total)+'</td><td class="num">'+fmt(x.ids.size)+'</td><td>'+esc([...x.sources].join(', '))+'</td><td>'+esc([...x.others].join(', ')||'—')+'</td></tr>').join('')||'<tr><td colspan="6">ไม่มีข้อมูล metrics</td></tr>'}
+function renderMap(rows){if(!map){map=L.map('map').setView([16.54,104.72],9);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);markers=L.layerGroup().addTo(map);}markers.clearLayers();const pts=[];for(const e of rows.filter(validGPS)){const p=[Number(e.latitude),Number(e.longitude)];pts.push(p);L.marker(p).bindPopup('<b>'+esc(e.title||'เหตุการณ์')+'</b><br>'+esc(e.threat_type||'')+'<br>'+esc(e.district||'')+'<br>'+esc(parseDate(e)?.toLocaleString('th-TH',{timeZone:'Asia/Bangkok'})||'')).addTo(markers);}if(pts.length)map.fitBounds(pts,{padding:[20,20],maxZoom:11});else map.setView([16.54,104.72],9);setTimeout(()=>map.invalidateSize(),100)}
+function exportCSV(){const rows=selected(),chosen=metricSelection(rows).chosen;const out=[['ประเภทรายการ','หน่วย','จำนวน','จำนวนเหตุการณ์','แหล่งข้อมูล']];for(const x of aggregateMetrics(chosen))out.push([x.name,x.unit,x.total,x.events.size,[...x.sources].join('|')]);const csv='\ufeff'+out.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='MDH72_รายงานสถานการณ์_'+isoDate(new Date())+'.csv';a.click();URL.revokeObjectURL(a.href)}
+$('period').addEventListener('change',()=>{const custom=$('period').value==='custom';$('from').disabled=!custom;$('to').disabled=!custom;});$('apply').onclick=render;$('refresh').onclick=load;
+load();
+</script></body></html>
