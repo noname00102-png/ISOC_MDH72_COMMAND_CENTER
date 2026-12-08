@@ -22,6 +22,34 @@ footer{text-align:center;color:#80909a;font-size:10px;padding:12px}
 @media(max-width:1200px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:900px){.grid{grid-template-columns:1fr}}
 @media(max-width:560px){main{padding:0 9px 22px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .value{font-size:22px}.chartrow{grid-template-columns:95px 1fr 70px}#map{height:300px}.toolbar label{width:100%;justify-content:space-between}}
+
+/* Executive report layer */
+.exec-hero{background:linear-gradient(115deg,#071b2a,#16435d);color:#fff;border-radius:13px;padding:20px;margin:12px 0;position:relative;overflow:hidden}
+.exec-hero:after{content:"MDH72";position:absolute;right:18px;bottom:-15px;font-size:64px;font-weight:900;letter-spacing:4px;color:#ffffff0b}
+.exec-eyebrow{color:#e7c77e;font-size:10px;font-weight:900;letter-spacing:1.4px}
+.exec-title{font-size:21px;font-weight:900;margin:5px 0}
+.exec-sub{color:#c8d9e3;font-size:11px}
+.exec-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:15px}
+.exec-stat{background:#ffffff12;border:1px solid #ffffff20;border-radius:9px;padding:10px}
+.exec-stat b{display:block;font-size:23px;color:#f2d28b;font-variant-numeric:tabular-nums}
+.exec-stat span{font-size:10px;color:#d9e5eb}
+.analysis-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.analysis-item{border-left:3px solid var(--gold);padding:8px 10px;background:#f7f9fa;border-radius:0 7px 7px 0;font-size:11px;margin:7px 0}
+.analysis-item strong{display:block;color:var(--navy);margin-bottom:2px}
+.insight-label{font-size:10px;font-weight:900;color:#98702b;letter-spacing:.4px}
+.signatures{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:25px;text-align:center;font-size:11px}
+.signatures div{padding-top:38px;border-top:1px dotted #82919a}
+.report-mode-daily #periodTrend .chartrow{margin:5px 0}
+.report-mode-weekly #periodTrend .chartrow,.report-mode-monthly #periodTrend .chartrow{margin:7px 0}
+#analysisSummary{white-space:normal}
+@media(max-width:700px){.exec-grid{grid-template-columns:repeat(2,1fr)}.analysis-grid{grid-template-columns:1fr}.signatures{grid-template-columns:1fr;gap:12px}}
+@media print{
+.exec-hero{print-color-adjust:exact;-webkit-print-color-adjust:exact;padding:12px;margin:6px 0}
+.exec-title{font-size:17px}.exec-stat{padding:6px}.exec-stat b{font-size:17px}
+.analysis-item{break-inside:avoid;padding:5px 7px}
+.signatures{break-inside:avoid;margin-top:16px}
+#analysisSection,#recommendationSection,#qualitySection{break-inside:avoid}
+}
 @media print{@page{size:A4 landscape;margin:8mm}body{background:#fff;font-size:9px}header{padding:8px 12px}.actions,.toolbar button{display:none!important}main{max-width:none;margin:6px 0;padding:0}.toolbar{padding:6px;box-shadow:none}.kpis{grid-template-columns:repeat(7,1fr);gap:4px}.kpi,.card{box-shadow:none;break-inside:avoid;padding:6px}.kpi .value{font-size:18px}.grid{grid-template-columns:1.08fr .92fr;gap:6px}.card{margin-bottom:6px}#map{height:205px}.tablewrap{overflow:visible}table{font-size:8px}th,td{padding:4px}footer{display:none}.note{padding:5px}}
 </style>
 </head>
@@ -32,6 +60,35 @@ footer{text-align:center;color:#80909a;font-size:10px;padding:12px}
 <label>ประเภทรายงาน <select id="period"><option value="daily">รายงานประจำวัน</option><option value="weekly">รายงานประจำสัปดาห์</option><option value="monthly" selected>รายงานประจำเดือน</option><option value="custom">กำหนดช่วงวันที่</option><option value="all">ข้อมูลทั้งหมด</option></select></label>
 <label id="fromLabel">วันที่อ้างอิง <input type="date" id="from"></label><label id="toLabel" hidden>ถึง <input type="date" id="to" disabled></label>
 <button class="btn primary" id="apply">แสดงรายงาน</button><button class="btn" id="refresh">↻ โหลดข้อมูลใหม่</button><span class="spacer"></span><span class="status" id="status" role="status">กำลังเตรียมเชื่อมต่อ Supabase…</span>
+</section>
+
+<section class="exec-hero" id="executiveHero" aria-label="Executive summary">
+ <div class="exec-eyebrow">COMMANDER EXECUTIVE BRIEF • ISOC MDH72</div>
+ <div class="exec-title" id="execTitle">สรุปสถานการณ์เพื่อประกอบการสั่งการ</div>
+ <div class="exec-sub" id="execSubtitle">สรุปจากข้อมูลเหตุการณ์และตัวชี้วัดที่อ่านได้จาก Supabase ตามสิทธิ์ผู้ใช้งาน</div>
+ <div class="exec-grid">
+  <div class="exec-stat"><b id="execEvents">—</b><span>เหตุการณ์จริง</span></div>
+  <div class="exec-stat"><b id="execAlerts">—</b><span>แจ้งเตือน / ฉุกเฉิน</span></div>
+  <div class="exec-stat"><b id="execDistricts">—</b><span>อำเภอที่พบเหตุ</span></div>
+  <div class="exec-stat"><b id="execGps">—</b><span>เหตุการณ์มีพิกัด GPS</span></div>
+ </div>
+</section>
+<section class="card" id="analysisSection">
+ <div class="insight-label">SITUATION ASSESSMENT</div>
+ <h2>🧠 บทวิเคราะห์ภาพรวมสถานการณ์</h2>
+ <div class="desc">สรุปเชิงพรรณนาจากข้อมูลที่ตรวจสอบได้ ไม่ใช่การสร้างเหตุการณ์หรือการประเมินข่าวกรองอัตโนมัติ</div>
+ <div id="analysisSummary" class="analysis-grid"><div class="empty">รอข้อมูลเพื่อจัดทำบทวิเคราะห์</div></div>
+</section>
+<section class="card" id="recommendationSection">
+ <div class="insight-label">COMMANDER CONSIDERATIONS</div>
+ <h2>🎯 ประเด็นเสนอเพื่อพิจารณา</h2>
+ <div class="desc">ข้อเสนอเบื้องต้นที่ผูกกับข้อมูลในรอบรายงาน เจ้าหน้าที่ผู้รับผิดชอบควรตรวจสอบก่อนนำไปสั่งการ</div>
+ <div id="recommendationList"><div class="empty">รอข้อมูลเพื่อจัดทำประเด็นเสนอ</div></div>
+</section>
+<section class="card" id="qualitySection">
+ <div class="insight-label">DATA GOVERNANCE & TRACEABILITY</div>
+ <h2>🔐 คุณภาพและความครบถ้วนของข้อมูล</h2>
+ <div class="analysis-grid" id="qualitySummary"><div class="empty">รอข้อมูล</div></div>
 </section>
 <section class="card" id="reportPeriodCard" style="margin-top:12px"><h2 id="reportHeading">รายงานประจำเดือน</h2><div class="desc" id="reportRange">ช่วงเวลารายงานจะแสดงหลังโหลดข้อมูล</div><div class="desc" id="reportComparison">เปรียบเทียบกับรอบก่อนหน้าในระยะเวลาเดียวกัน</div></section>
 <section class="kpis" aria-label="ตัวชี้วัด">
@@ -243,9 +300,54 @@ function renderPeriodTrend(rows,r){
 function render(){
  const r=periodRange();if(r.start&&r.end&&r.start>r.end){setStatus('วันที่เริ่มต้นต้องไม่อยู่หลังวันที่สิ้นสุด','error');return;}
  if($('period').value==='custom'&&(!r.start||!r.end)){setStatus('กรุณาระบุวันที่เริ่มต้นและวันที่สิ้นสุด','error');return;}
- const rows=selectedRows(r),t=totals(rows);renderPeriodHeader(r);renderPeriodTrend(rows,r);renderKpis(rows,t);renderMetricChart(aggregateConfirmed(t.confirmed));renderCompare(rows,t,r);renderDistricts(rows,t);renderTypes(rows);renderEvents(rows);renderDetails(t);renderMap(rows);
+ const rows=selectedRows(r),t=totals(rows);renderExecutiveLayer(rows,t,r);renderPeriodHeader(r);renderPeriodTrend(rows,r);renderKpis(rows,t);renderMetricChart(aggregateConfirmed(t.confirmed));renderCompare(rows,t,r);renderDistricts(rows,t);renderTypes(rows);renderEvents(rows);renderDetails(t);renderMap(rows);
  const conflicts=t.conflictGroups,pending=t.pending;
  $('metricNote').textContent='ข้อมูลยืนยันได้ '+fmt(t.confirmed.length)+' รายการ • รอตรวจสอบ '+fmt(pending)+' รายการ • กลุ่มข้อมูลต่างแหล่ง '+fmt(conflicts)+' กลุ่ม • ไม่มีการรวมยอดข้าม source_type';
+}
+
+function renderExecutiveLayer(rows,t,r){
+ const mode=r.mode||$('period').value;
+ const titles={daily:'รายงานสถานการณ์ประจำวัน',weekly:'รายงานวิเคราะห์สถานการณ์ประจำสัปดาห์',monthly:'รายงานวิเคราะห์สถานการณ์ประจำเดือน',custom:'รายงานสถานการณ์ตามช่วงวันที่',all:'รายงานสรุปข้อมูลสะสม'};
+ document.body.classList.remove('report-mode-daily','report-mode-weekly','report-mode-monthly','report-mode-custom','report-mode-all');
+ document.body.classList.add('report-mode-'+mode);
+ $('execTitle').textContent=titles[mode]||'สรุปสถานการณ์เพื่อประกอบการสั่งการ';
+ $('execSubtitle').textContent=(r.start&&r.end?'รอบรายงาน '+r.start+' ถึง '+r.end:'ข้อมูลทั้งหมด')+' • จัดทำจากข้อมูล Supabase ที่ผู้ใช้งานมีสิทธิ์เข้าถึง';
+ const districts=[...new Set(rows.map(e=>String(e.district||'').trim()).filter(Boolean))];
+ const gps=rows.filter(validGPS).length,alerts=rows.filter(isAlert).length;
+ $('execEvents').textContent=fmt(new Set(rows.map(e=>String(e.id))).size);
+ $('execAlerts').textContent=fmt(alerts);$('execDistricts').textContent=fmt(districts.length);$('execGps').textContent=fmt(gps);
+ const cats=new Map(CATEGORIES.map(c=>[c,new Set()]));
+ for(const e of rows){const c=canonicalCategory(e.threat_type);if(c)cats.get(c).add(String(e.id));}
+ const ranked=[...cats.entries()].map(([name,set])=>({name,count:set.size})).sort((a,b)=>b.count-a.count);
+ const top=ranked.filter(x=>x.count>0).slice(0,3);
+ const previous=previousRange(r);
+ let prevRows=[];
+ if(previous)prevRows=events.filter(e=>{const d=eventDate(e);return d&&d>=previous.start&&d<=previous.end;});
+ const byDistrict=new Map();for(const e of rows){const d=String(e.district||'ไม่ระบุพื้นที่').trim()||'ไม่ระบุพื้นที่';byDistrict.set(d,(byDistrict.get(d)||0)+1);}
+ const hot=[...byDistrict.entries()].sort((a,b)=>b[1]-a[1])[0];
+ const unknown=rows.filter(e=>!canonicalCategory(e.threat_type)).length;
+ const analysis=[
+  ['ภาพรวมเหตุการณ์','พบเหตุการณ์ '+fmt(rows.length)+' รายการในรอบรายงาน และมี '+fmt(alerts)+' รายการที่สถานะเข้าข่ายแจ้งเตือนหรือฉุกเฉิน'],
+  ['การเปลี่ยนแปลง',previous?'พบเหตุการณ์ '+compareValue(rows.length,prevRows.length)+' เมื่อเทียบรอบก่อนหน้า ('+fmt(prevRows.length)+' เทียบกับ '+fmt(rows.length)+')':'ยังไม่มีช่วงเปรียบเทียบที่เหมาะสม'],
+  ['หมวดที่พบมาก',top.length?top.map(x=>x.name+' '+fmt(x.count)+' เหตุการณ์').join(' • '):'ไม่พบเหตุการณ์ที่จัดเข้าหมวดมาตรฐานได้'],
+  ['พื้นที่และพิกัด','พื้นที่ที่ระบุอำเภอได้ '+fmt(districts.length)+' อำเภอ'+(hot?' โดยพบจำนวนสูงสุดที่ '+hot[0]+' '+fmt(hot[1])+' เหตุการณ์':'')+' และมีพิกัด GPS '+fmt(gps)+' รายการ']
+ ];
+ $('analysisSummary').innerHTML=analysis.map(x=>'<div class="analysis-item"><strong>'+esc(x[0])+'</strong>'+esc(x[1])+'</div>').join('');
+ const rec=[];
+ if(alerts)rec.push('ตรวจสอบรายละเอียดเหตุการณ์ที่มีสถานะแจ้งเตือน/ฉุกเฉิน '+fmt(alerts)+' รายการ และยืนยันสถานะล่าสุดกับหน่วยรับผิดชอบ');
+ if(top.length)rec.push('ติดตามสถานการณ์ในหมวด '+top[0].name+' ซึ่งมีจำนวนเหตุการณ์สูงสุดในรอบรายงาน');
+ if(hot)rec.push('ประสานหน่วยงานในพื้นที่'+hot[0]+' ตรวจสอบข้อเท็จจริงและความต่อเนื่องของเหตุการณ์ที่บันทึก');
+ if(gps<rows.length)rec.push('พิจารณาตรวจสอบและเติมพิกัด GPS ของเหตุการณ์ที่ยังไม่มีพิกัด '+fmt(rows.length-gps)+' รายการ โดยไม่กำหนดพิกัดแทนข้อมูลจริง');
+ if(t.pending||t.conflictGroups)rec.push('เร่งตรวจสอบ Metrics ที่รอตรวจสอบ '+fmt(t.pending)+' รายการ และกลุ่มที่ข้อมูลต่างแหล่งขัดแย้ง '+fmt(t.conflictGroups)+' กลุ่ม ก่อนนำไปใช้ประกอบการสรุปยอด');
+ if(!rec.length)rec.push('ตรวจสอบความครบถ้วนของข้อมูลรายงานและติดตามสถานการณ์ตามภารกิจของหน่วยงานอย่างต่อเนื่อง');
+ $('recommendationList').innerHTML=rec.map((x,i)=>'<div class="analysis-item"><strong>ประเด็น '+(i+1)+'</strong>'+esc(x)+'</div>').join('');
+ const quality=[
+  ['ความครบถ้วนของหมวด','จัดเข้าหมวดมาตรฐานได้ '+fmt(rows.length-unknown)+' / '+fmt(rows.length)+' เหตุการณ์ • นอกหมวด/ยังจับคู่ไม่ได้ '+fmt(unknown)],
+  ['พิกัดสถานที่','มี GPS '+fmt(gps)+' / '+fmt(rows.length)+' เหตุการณ์'],
+  ['ตัวชี้วัดสนับสนุน','ยืนยันได้ '+fmt(t.confirmed.length)+' • รอตรวจสอบ '+fmt(t.pending)],
+  ['การตรวจสอบแหล่งข้อมูล','พบกลุ่ม source_type ต่างกัน '+fmt(t.conflictGroups)+' กลุ่ม • ไม่รวมยอดข้ามแหล่งอัตโนมัติ']
+ ];
+ $('qualitySummary').innerHTML=quality.map(x=>'<div class="analysis-item"><strong>'+esc(x[0])+'</strong>'+esc(x[1])+'</div>').join('');
 }
 function csvCell(v){let s=String(v===null||v===undefined?'':v);if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"';}
 function exportCSV(){
