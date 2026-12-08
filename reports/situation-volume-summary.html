@@ -222,7 +222,7 @@ function previousRange(r){
  const mode=r.mode||$('period').value;
  if(mode==='daily'){const n=dateNum(r.start)-1,k=dateKeyFromNum(n);return{start:k,end:k};}
  if(mode==='weekly'){const s=dateNum(r.start)-7,e=dateNum(r.end)-7;return{start:dateKeyFromNum(s),end:dateKeyFromNum(e)};}
- if(mode==='monthly'){const d=new Date(r.start+'T00:00:00Z'),py=d.getUTCFullYear(),pm=d.getUTCMonth()-1,ps=new Date(Date.UTC(py,pm,1)),pe=new Date(Date.UTC(py,pm+1,0));return{start:dateKeyFromNum(Math.floor(ps.getTime()/86400000)),end:dateKeyFromNum(Math.floor(pe.getTime()/86400000))};}
+ if(mode==='monthly'){const d=new Date(r.start+'T00:00:00Z'),py=d.getUTCFullYear(),pm=d.getUTCMonth(),ps=new Date(Date.UTC(py,pm-1,1)),pe=new Date(Date.UTC(py,pm,0));return{start:dateKeyFromNum(Math.floor(ps.getTime()/86400000)),end:dateKeyFromNum(Math.floor(pe.getTime()/86400000))};}
  const days=dateNum(r.end)-dateNum(r.start)+1,pe=dateNum(r.start)-1;return{start:dateKeyFromNum(pe-days+1),end:dateKeyFromNum(pe)};
 }
 function renderPeriodHeader(r){
