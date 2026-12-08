@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{--navy:#071b2a;--navy2:#103b55;--gold:#d8ad55;--paper:#f3f6f8;--ink:#182d3a;--muted:#667987;--line:#dce4e9;--green:#19845b;--orange:#c77a21;--red:#bd4545;--blue:#174d6b}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 Tahoma,"Noto Sans Thai",Arial,sans-serif}
@@ -54,7 +55,7 @@ footer{text-align:center;color:#80909a;font-size:10px;padding:12px}
 </style>
 </head>
 <body>
-<header><div class="headrow"><div><div class="kicker">INTERNAL SECURITY OPERATIONS COMMAND • MDH72</div><div class="title">📊 รายงานสรุปสถานการณ์และปริมาณของกลาง</div><div class="subtitle">กอ.รมน.จังหวัดมุกดาหาร • อ่านข้อมูลจริงจาก Supabase ภายใต้สิทธิ์ RLS ของผู้ใช้งาน</div></div><div class="actions"><button class="btn dark" id="back">← กลับศูนย์บัญชาการ</button><button class="btn primary" id="print">พิมพ์ / PDF A4 แนวนอน</button><button class="btn dark" id="export">Export CSV (เปิดด้วย Excel)</button></div></div></header>
+<header><div class="headrow"><div><div class="kicker">INTERNAL SECURITY OPERATIONS COMMAND • MDH72</div><div class="title">📊 รายงานสรุปสถานการณ์และปริมาณของกลาง</div><div class="subtitle">กอ.รมน.จังหวัดมุกดาหาร • อ่านข้อมูลจริงจาก Supabase ภายใต้สิทธิ์ RLS ของผู้ใช้งาน</div></div><div class="actions"><button class="btn dark" id="back">← กลับศูนย์บัญชาการ</button><button class="btn primary" id="print">พิมพ์ / PDF A4 แนวนอน</button><button class="btn dark" id="export">Export Excel (.xlsx)</button></div></div></header>
 <main>
 <section class="toolbar">
 <label>ประเภทรายงาน <select id="period"><option value="daily">รายงานประจำวัน</option><option value="weekly">รายงานประจำสัปดาห์</option><option value="monthly" selected>รายงานประจำเดือน</option><option value="custom">กำหนดช่วงวันที่</option><option value="all">ข้อมูลทั้งหมด</option></select></label>
@@ -114,6 +115,16 @@ footer{text-align:center;color:#80909a;font-size:10px;padding:12px}
 </div>
 </div>
 <section class="card"><h2>🔎 รายละเอียดตัวชี้วัดและที่มาของข้อมูล</h2><div class="desc">แสดง source_record_id, source_type และ source_note เพื่อให้ตรวจสอบย้อนกลับได้ • แถวที่ขัดแย้งหรือไม่แน่นอนไม่ถูกรวมยอด</div><div class="tablewrap"><table><thead><tr><th>เหตุการณ์ / ID</th><th>รายการ</th><th>ประเภท</th><th>หน่วย</th><th>จำนวน</th><th>สถานะตรวจสอบ</th><th>Source Type</th><th>Source Record ID</th><th>หมายเหตุแหล่งข้อมูล</th></tr></thead><tbody id="metricDetails"><tr><td colspan="9" class="empty">กำลังโหลด…</td></tr></tbody></table></div></section>
+<section class="card" id="approvalSection">
+ <div class="insight-label">OFFICIAL REPORT APPROVAL</div>
+ <h2>การรับรองรายงาน</h2>
+ <div class="desc">สำหรับพิมพ์เสนอผู้บังคับบัญชา • ลงนามภายหลังการตรวจสอบความถูกต้องของข้อมูล</div>
+ <div class="signatures">
+  <div>ผู้จัดทำรายงาน<br/>(................................................)<br/>ตำแหน่ง ........................................</div>
+  <div>ผู้ตรวจสอบ<br/>(................................................)<br/>ตำแหน่ง ........................................</div>
+  <div>ผู้รับรอง / ผู้บังคับบัญชา<br/>(................................................)<br/>ตำแหน่ง ........................................</div>
+ </div>
+</section>
 </main>
 <footer>ISOC MDH72 Command Center • ข้อมูลจาก Supabase ตามสิทธิ์ RLS ของผู้ใช้งาน • 1 Incident = 1 Event จาก threats.id • Metrics เป็นตัวชี้วัดสนับสนุน ไม่ใช่จำนวนเหตุการณ์</footer>
 <script>
@@ -349,6 +360,29 @@ function renderExecutiveLayer(rows,t,r){
  ];
  $('qualitySummary').innerHTML=quality.map(x=>'<div class="analysis-item"><strong>'+esc(x[0])+'</strong>'+esc(x[1])+'</div>').join('');
 }
+function exportExcel(){
+ if(!window.XLSX){setStatus('ไม่สามารถโหลดเครื่องมือ Excel ได้ กำลังส่งออกเป็น CSV แทน','error');exportCSV();return;}
+ const r=periodRange();
+ if(r.start&&r.end&&r.start>r.end){setStatus('ช่วงวันที่ไม่ถูกต้อง ไม่สามารถส่งออกได้','error');return;}
+ if($('period').value==='custom'&&(!r.start||!r.end)){setStatus('กรุณาระบุช่วงวันที่ก่อนส่งออก','error');return;}
+ const rows=selectedRows(r),t=totals(rows),wb=XLSX.utils.book_new();
+ const period=[['ประเภทรายงาน',$('reportHeading').textContent],['วันที่เริ่ม',r.start||'ทั้งหมด'],['วันที่สิ้นสุด',r.end||'ทั้งหมด'],['จำนวนเหตุการณ์',new Set(rows.map(e=>String(e.id))).size],['ผู้ต้องหา (Metrics ที่ยืนยัน)',t.suspects],['จำนวน Metrics ยืนยัน',t.confirmed.length],['Metrics รอตรวจสอบ',t.pending],['กลุ่ม Metrics ขัดแย้ง',t.conflictGroups],['หมายเหตุ','1 Incident = 1 threats.id ไม่ซ้ำ • Metrics เป็นตัวชี้วัดสนับสนุน']];
+ const categories=[['หมวดภัยคุกคาม','จำนวนเหตุการณ์']];
+ const cm=new Map(CATEGORIES.map(c=>[c,new Set()]));
+ for(const e of rows){const c=canonicalCategory(e.threat_type);if(c)cm.get(c).add(String(e.id));}
+ for(const c of CATEGORIES)categories.push([c,cm.get(c).size]);
+ const districts=[['อำเภอ','จำนวนเหตุการณ์','มี GPS']];
+ const dm=new Map();
+ for(const e of rows){const d=String(e.district||'ไม่ระบุ').trim()||'ไม่ระบุ';if(!dm.has(d))dm.set(d,{ids:new Set(),gps:0});dm.get(d).ids.add(String(e.id));if(validGPS(e))dm.get(d).gps++;}
+ for(const [d,x] of [...dm.entries()].sort((a,b)=>b[1].ids.size-a[1].ids.size))districts.push([d,x.ids.size,x.gps]);
+ const incidents=[['Incident ID','วันเวลา','หัวข้อ','หมวดภัยคุกคาม','สถานะ','อำเภอ','ตำบล','Latitude','Longitude','รายละเอียด']];
+ for(const e of rows)incidents.push([e.id,eventDate(e),e.title,e.threat_type,e.threat_level,e.district,e.subdistrict,e.latitude,e.longitude,e.description]);
+ const metrics=[['Incident ID','รายการ','ประเภท Metric','จำนวน','หน่วย','สถานะตรวจสอบ','Source Type','Source Record ID','Source Field','Source Note']];
+ for(const m of t.all){const status=m._pending?'PENDING':m._conflict?'SOURCE_CONFLICT':'CONFIRMED';metrics.push([m.threat_id,m.metric_name,m.metric_type,m.value_numeric,m.unit,status,m.source_type,m.source_record_id,m.source_field,m.source_note]);}
+ const add=(name,data)=>{const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=data[0].map((_,i)=>({wch:Math.min(42,Math.max(12,...data.slice(0,80).map(row=>String(row[i]??'').length+2)))}));XLSX.utils.book_append_sheet(wb,ws,name);};
+ add('Executive Summary',period);add('Threat Categories',categories);add('Districts',districts);add('Incidents',incidents);add('Metrics Traceability',metrics);
+ const stamp=localDate(new Date());XLSX.writeFile(wb,'ISOC_MDH72_Report_'+stamp+'.xlsx');
+}
 function csvCell(v){let s=String(v===null||v===undefined?'':v);if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"';}
 function exportCSV(){
  const r=periodRange();if(r.start&&r.end&&r.start>r.end){setStatus('ช่วงวันที่ไม่ถูกต้อง ไม่สามารถส่งออกได้','error');return;}
@@ -369,7 +403,7 @@ function syncPeriodControls(){
 $('period').addEventListener('change',()=>{syncPeriodControls();render();});
 $('from').addEventListener('change',()=>{if($('period').value!=='custom')render();});
 $('to').addEventListener('change',()=>{if($('period').value==='custom')render();});
-$('apply').addEventListener('click',render);$('refresh').addEventListener('click',load);$('print').addEventListener('click',()=>window.print());$('export').addEventListener('click',exportCSV);$('back').addEventListener('click',()=>location.href='../ISOC6_TREND14_PERIODS_FINAL_QA(1).html');
+$('apply').addEventListener('click',render);$('refresh').addEventListener('click',load);$('print').addEventListener('click',()=>window.print());$('export').addEventListener('click',exportExcel);$('back').addEventListener('click',()=>location.href='../ISOC6_TREND14_PERIODS_FINAL_QA(1).html');
 syncPeriodControls();load();
 })();
 </script>
