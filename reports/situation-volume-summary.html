@@ -188,7 +188,7 @@ function renderCompare(rows,t,r){
  const previousMap=new Map(previousMetrics.map(x=>[[norm(x.name),norm(x.unit),x.source].join('|'),x]));
  const metricKeys=[...new Set([...nowMap.keys(),...previousMap.keys()])].sort((a,b)=>Math.max(nowMap.get(b)?.total||0,previousMap.get(b)?.total||0)-Math.max(nowMap.get(a)?.total||0,previousMap.get(a)?.total||0)).slice(0,4);
  for(const key of metricKeys){const x=nowMap.get(key)||previousMap.get(key);vals.push([x.name+' ('+x.unit+' • '+(SOURCE_LABEL[x.source]||x.source)+')',nowMap.get(key)?.total||0,previousMap.get(key)?.total||0]);}
- $('compareLabel').textContent=days+' วันปัจจุบัน ('+r.start+' ถึง '+r.end+') เทียบ '+days+' วันก่อนหน้า ('+prevStartKey+' ถึง '+prevEndKey+')';
+ $('compareLabel').textContent='ช่วงปัจจุบัน '+r.start+' ถึง '+r.end+' เทียบช่วงก่อนหน้า '+prevStartKey+' ถึง '+prevEndKey;
  $('compareChart').innerHTML=vals.map(v=>'<div class="chartrow"><div>'+esc(v[0])+'</div><div><div class="track"><div class="bar" style="width:'+Math.max(0,Math.min(100,v[1]/Math.max(1,v[1],v[2])*100))+'%"></div></div><small class="muted">ช่วงก่อนหน้า '+fmt(v[2])+'</small></div><div class="chartvalue">'+fmt(v[1])+'<br><small>'+esc(compareValue(v[1],v[2]))+'</small></div></div>').join('');
 }
 function renderDistricts(rows,t){
