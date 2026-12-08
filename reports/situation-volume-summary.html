@@ -100,8 +100,8 @@ function periodRange(){
  if(p==='custom')return{start:$('from').value||null,end:$('to').value||null,mode:p};
  const n=dateNum(ref);
  if(p==='daily')return{start:ref,end:ref,mode:p};
- if(p==='weekly'){const weekday=new Date(ref+'T00:00:00Z').getUTCDay(),monday=n-((weekday+6)%7);return{start:dateKeyFromNum(monday),end:dateKeyFromNum(monday+6),mode:p};}
- if(p==='monthly'){const d=new Date(ref+'T00:00:00Z'),start=ref.slice(0,8)+'01',end=dateKeyFromNum(Math.floor(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)/86400000));return{start,end,mode:p};}
+ if(p==='weekly'){const weekday=new Date(ref+'T00:00:00Z').getUTCDay(),monday=n-((weekday+6)%7);return{start:dateKeyFromNum(monday),end:ref,mode:p};}
+ if(p==='monthly'){const start=ref.slice(0,8)+'01';return{start,end:ref,mode:p};}
  return{start:ref,end:ref,mode:p};
 }
 function inRange(e,r){const d=eventDate(e);return !!d&&(!r.start||d>=r.start)&&(!r.end||d<=r.end)}
@@ -222,7 +222,7 @@ function previousRange(r){
  const mode=r.mode||$('period').value;
  if(mode==='daily'){const n=dateNum(r.start)-1,k=dateKeyFromNum(n);return{start:k,end:k};}
  if(mode==='weekly'){const s=dateNum(r.start)-7,e=dateNum(r.end)-7;return{start:dateKeyFromNum(s),end:dateKeyFromNum(e)};}
- if(mode==='monthly'){const d=new Date(r.start+'T00:00:00Z'),py=d.getUTCFullYear(),pm=d.getUTCMonth(),ps=new Date(Date.UTC(py,pm-1,1)),pe=new Date(Date.UTC(py,pm,0));return{start:dateKeyFromNum(Math.floor(ps.getTime()/86400000)),end:dateKeyFromNum(Math.floor(pe.getTime()/86400000))};}
+ if(mode==='monthly'){const d=new Date(r.start+'T00:00:00Z'),py=d.getUTCFullYear(),pm=d.getUTCMonth(),day=Number(r.end.slice(8,10)),lastDay=new Date(Date.UTC(py,pm,0)).getUTCDate(),ps=new Date(Date.UTC(py,pm-1,1)),pe=new Date(Date.UTC(py,pm-1,Math.min(day,lastDay)));return{start:dateKeyFromNum(Math.floor(ps.getTime()/86400000)),end:dateKeyFromNum(Math.floor(pe.getTime()/86400000))};}
  const days=dateNum(r.end)-dateNum(r.start)+1,pe=dateNum(r.start)-1;return{start:dateKeyFromNum(pe-days+1),end:dateKeyFromNum(pe)};
 }
 function renderPeriodHeader(r){
