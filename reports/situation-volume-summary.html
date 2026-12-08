@@ -26,7 +26,7 @@ footer{text-align:center;color:#80909a;font-size:10px;padding:12px}
 </style>
 </head>
 <body>
-<header><div class="headrow"><div><div class="kicker">INTERNAL SECURITY OPERATIONS COMMAND • MDH72</div><div class="title">📊 รายงานสรุปสถานการณ์และปริมาณของกลาง</div><div class="subtitle">กอ.รมน.จังหวัดมุกดาหาร • อ่านข้อมูลจริงจาก Supabase ภายใต้สิทธิ์ RLS ของผู้ใช้งาน</div></div><div class="actions"><button class="btn dark" id="back">← กลับศูนย์บัญชาการ</button><button class="btn primary" id="print">พิมพ์ / PDF A4 แนวนอน</button><button class="btn dark" id="export">Export Excel / CSV</button></div></div></header>
+<header><div class="headrow"><div><div class="kicker">INTERNAL SECURITY OPERATIONS COMMAND • MDH72</div><div class="title">📊 รายงานสรุปสถานการณ์และปริมาณของกลาง</div><div class="subtitle">กอ.รมน.จังหวัดมุกดาหาร • อ่านข้อมูลจริงจาก Supabase ภายใต้สิทธิ์ RLS ของผู้ใช้งาน</div></div><div class="actions"><button class="btn dark" id="back">← กลับศูนย์บัญชาการ</button><button class="btn primary" id="print">พิมพ์ / PDF A4 แนวนอน</button><button class="btn dark" id="export">Export CSV (เปิดด้วย Excel)</button></div></div></header>
 <main>
 <section class="toolbar">
 <label>ช่วงเวลา <select id="period"><option value="1">รายวัน (วันนี้)</option><option value="7">7 วัน</option><option value="14" selected>14 วัน</option><option value="30">30 วัน</option><option value="custom">กำหนดเอง</option><option value="all">ข้อมูลทั้งหมด</option></select></label>
@@ -159,7 +159,7 @@ function aggregateConfirmed(rows){
 function renderKpis(rows,t){
  const districts=new Set(rows.map(e=>String(e.district||'').trim()).filter(Boolean));
  const categories=new Set(rows.map(e=>canonicalCategory(e.threat_type)).filter(Boolean));
- $('kEvents').textContent=fmt(new Set(rows.map(e=>String(e.id))).size);$('kSuspects').textContent=t.all.some(m=>m._conflict||m._pending)?fmt(t.suspects)+'*':fmt(t.suspects);
+ $('kEvents').textContent=fmt(new Set(rows.map(e=>String(e.id))).size);$('kSuspects').textContent=fmt(t.suspects);
  $('kCases').textContent='—';$('kAreas').textContent=fmt(districts.size);$('kTypes').textContent=fmt(categories.size)+'/14';$('kGps').textContent=fmt(rows.filter(validGPS).length);$('kWatch').textContent=fmt(rows.filter(isAlert).length);
 }
 function renderMetricChart(list){
@@ -170,9 +170,12 @@ function renderCompare(rows,t,r){
  const days=dateNum(r.end)-dateNum(r.start)+1;if(days<1){$('compareChart').innerHTML='<div class="note">กรุณาตรวจสอบช่วงวันที่อีกครั้ง</div>';return;}
  const prevEnd=dateNum(r.start)-1,prevStart=prevEnd-days+1,prevStartKey=new Date(prevStart*86400000).toISOString().slice(0,10),prevEndKey=new Date(prevEnd*86400000).toISOString().slice(0,10);
  const prevRows=events.filter(e=>{const d=eventDate(e);return d&&d>=prevStartKey&&d<=prevEndKey}),pt=totals(prevRows);
- const vals=[['เหตุการณ์',rows.length,prevRows.length],['ผู้ต้องหา*',t.suspects,pt.suspects]];
- const priorMetrics=new Map(aggregateConfirmed(pt.confirmed).map(x=>[[norm(x.name),norm(x.unit),x.source].join('|'),x.total]));
- for(const x of aggregateConfirmed(t.confirmed).slice(0,4)){const key=[norm(x.name),norm(x.unit),x.source].join('|');vals.push([x.name+' ('+x.unit+' • '+(SOURCE_LABEL[x.source]||x.source)+')',x.total,priorMetrics.get(key)||0]);}
+ const vals=[['เหตุการณ์',rows.length,prevRows.length],['ผู้ต้องหา',t.suspects,pt.suspects]];
+ const nowMetrics=aggregateConfirmed(t.confirmed),previousMetrics=aggregateConfirmed(pt.confirmed);
+ const nowMap=new Map(nowMetrics.map(x=>[[norm(x.name),norm(x.unit),x.source].join('|'),x]));
+ const previousMap=new Map(previousMetrics.map(x=>[[norm(x.name),norm(x.unit),x.source].join('|'),x]));
+ const metricKeys=[...new Set([...nowMap.keys(),...previousMap.keys()])].sort((a,b)=>Math.max(nowMap.get(b)?.total||0,previousMap.get(b)?.total||0)-Math.max(nowMap.get(a)?.total||0,previousMap.get(a)?.total||0)).slice(0,4);
+ for(const key of metricKeys){const x=nowMap.get(key)||previousMap.get(key);vals.push([x.name+' ('+x.unit+' • '+(SOURCE_LABEL[x.source]||x.source)+')',nowMap.get(key)?.total||0,previousMap.get(key)?.total||0]);}
  $('compareLabel').textContent=days+' วันปัจจุบัน ('+r.start+' ถึง '+r.end+') เทียบ '+days+' วันก่อนหน้า ('+prevStartKey+' ถึง '+prevEndKey+')';
  $('compareChart').innerHTML=vals.map(v=>'<div class="chartrow"><div>'+esc(v[0])+'</div><div><div class="track"><div class="bar" style="width:'+Math.max(0,Math.min(100,v[1]/Math.max(1,v[1],v[2])*100))+'%"></div></div><small class="muted">ช่วงก่อนหน้า '+fmt(v[2])+'</small></div><div class="chartvalue">'+fmt(v[1])+'<br><small>'+esc(compareValue(v[1],v[2]))+'</small></div></div>').join('');
 }
