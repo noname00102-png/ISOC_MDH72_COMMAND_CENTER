@@ -91,7 +91,7 @@ function localDate(d){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ba
 function dateObject(key){return new Date(key+'T00:00:00+07:00')}
 function dateNum(key){const a=key.split('-').map(Number);return Math.floor(Date.UTC(a[0],a[1]-1,a[2])/86400000)}
 function eventDate(e){const d=new Date(e.event_datetime||e.created_at||'');return Number.isNaN(d.getTime())?null:localDate(d)}
-function periodRange(){const p=$('period').value,today=localDate(new Date());if(p==='all')return{start:null,end:null};if(p==='custom')return{start:$('from').value||null,end:$('to').value||null};const n=Number(p),start=new Date(dateObject(today));start.setDate(start.getDate()-n+1);return{start:localDate(start),end:today}}
+function periodRange(){const p=$('period').value,today=localDate(new Date());if(p==='all')return{start:null,end:null};if(p==='custom')return{start:$('from').value||null,end:$('to').value||null};const n=Number(p),startKey=new Date((dateNum(today)-n+1)*86400000).toISOString().slice(0,10);return{start:startKey,end:today}}
 function inRange(e,r){const d=eventDate(e);return !!d&&(!r.start||d>=r.start)&&(!r.end||d<=r.end)}
 function setStatus(message,kind){$('status').textContent=message;$('status').className='status'+(kind?' '+kind:'')}
 async function fetchThreats(){
@@ -171,6 +171,8 @@ function renderCompare(rows,t,r){
  const prevEnd=dateNum(r.start)-1,prevStart=prevEnd-days+1,prevStartKey=new Date(prevStart*86400000).toISOString().slice(0,10),prevEndKey=new Date(prevEnd*86400000).toISOString().slice(0,10);
  const prevRows=events.filter(e=>{const d=eventDate(e);return d&&d>=prevStartKey&&d<=prevEndKey}),pt=totals(prevRows);
  const vals=[['เหตุการณ์',rows.length,prevRows.length],['ผู้ต้องหา*',t.suspects,pt.suspects]];
+ const priorMetrics=new Map(aggregateConfirmed(pt.confirmed).map(x=>[[norm(x.name),norm(x.unit),x.source].join('|'),x.total]));
+ for(const x of aggregateConfirmed(t.confirmed).slice(0,4)){const key=[norm(x.name),norm(x.unit),x.source].join('|');vals.push([x.name+' ('+x.unit+' • '+(SOURCE_LABEL[x.source]||x.source)+')',x.total,priorMetrics.get(key)||0]);}
  $('compareLabel').textContent=days+' วันปัจจุบัน ('+r.start+' ถึง '+r.end+') เทียบ '+days+' วันก่อนหน้า ('+prevStartKey+' ถึง '+prevEndKey+')';
  $('compareChart').innerHTML=vals.map(v=>'<div class="chartrow"><div>'+esc(v[0])+'</div><div><div class="track"><div class="bar" style="width:'+Math.max(0,Math.min(100,v[1]/Math.max(1,v[1],v[2])*100))+'%"></div></div><small class="muted">ช่วงก่อนหน้า '+fmt(v[2])+'</small></div><div class="chartvalue">'+fmt(v[1])+'<br><small>'+esc(compareValue(v[1],v[2]))+'</small></div></div>').join('');
 }
