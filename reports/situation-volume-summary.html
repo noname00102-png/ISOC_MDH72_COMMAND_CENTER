@@ -29,10 +29,11 @@ footer{text-align:center;color:#80909a;font-size:10px;padding:12px}
 <header><div class="headrow"><div><div class="kicker">INTERNAL SECURITY OPERATIONS COMMAND • MDH72</div><div class="title">📊 รายงานสรุปสถานการณ์และปริมาณของกลาง</div><div class="subtitle">กอ.รมน.จังหวัดมุกดาหาร • อ่านข้อมูลจริงจาก Supabase ภายใต้สิทธิ์ RLS ของผู้ใช้งาน</div></div><div class="actions"><button class="btn dark" id="back">← กลับศูนย์บัญชาการ</button><button class="btn primary" id="print">พิมพ์ / PDF A4 แนวนอน</button><button class="btn dark" id="export">Export CSV (เปิดด้วย Excel)</button></div></div></header>
 <main>
 <section class="toolbar">
-<label>ช่วงเวลา <select id="period"><option value="1">รายวัน (วันนี้)</option><option value="7">7 วัน</option><option value="14" selected>14 วัน</option><option value="30">30 วัน</option><option value="custom">กำหนดเอง</option><option value="all">ข้อมูลทั้งหมด</option></select></label>
-<label>ตั้งแต่ <input type="date" id="from" disabled></label><label>ถึง <input type="date" id="to" disabled></label>
+<label>ประเภทรายงาน <select id="period"><option value="daily">รายงานประจำวัน</option><option value="weekly">รายงานประจำสัปดาห์</option><option value="monthly" selected>รายงานประจำเดือน</option><option value="custom">กำหนดช่วงวันที่</option><option value="all">ข้อมูลทั้งหมด</option></select></label>
+<label id="fromLabel">วันที่อ้างอิง <input type="date" id="from"></label><label id="toLabel" hidden>ถึง <input type="date" id="to" disabled></label>
 <button class="btn primary" id="apply">แสดงรายงาน</button><button class="btn" id="refresh">↻ โหลดข้อมูลใหม่</button><span class="spacer"></span><span class="status" id="status" role="status">กำลังเตรียมเชื่อมต่อ Supabase…</span>
 </section>
+<section class="card" id="reportPeriodCard" style="margin-top:12px"><h2 id="reportHeading">รายงานประจำเดือน</h2><div class="desc" id="reportRange">ช่วงเวลารายงานจะแสดงหลังโหลดข้อมูล</div><div class="desc" id="reportComparison">เปรียบเทียบกับรอบก่อนหน้าในระยะเวลาเดียวกัน</div></section>
 <section class="kpis" aria-label="ตัวชี้วัด">
 <div class="kpi"><div class="label">เหตุการณ์</div><div class="value" id="kEvents">—</div><small>นับ threats.id ไม่ซ้ำ</small></div>
 <div class="kpi"><div class="label">ผู้ต้องหา</div><div class="value" id="kSuspects">—</div><small>เฉพาะ metrics ที่ยืนยันและไม่ขัดแย้ง</small></div>
@@ -44,6 +45,7 @@ footer{text-align:center;color:#80909a;font-size:10px;padding:12px}
 </section>
 <div class="grid">
 <div>
+<section class="card"><h2>📅 แนวโน้มเหตุการณ์ภายในรอบรายงาน</h2><div class="desc">จำนวนเหตุการณ์จริง แสดงตามวันของช่วงรายงาน • 1 Incident = 1 Event</div><div id="periodTrend"><div class="empty">กำลังคำนวณ…</div></div></section>
 <section class="card"><h2>📦 ปริมาณของกลางและตัวชี้วัดสนับสนุน</h2><div class="desc">แสดงยอดยืนยันแยกตามชื่อรายการ หน่วย และ source_type • ไม่รวมยอดข้ามแหล่งข้อมูล</div><div id="metricsChart"><div class="empty">กำลังโหลดข้อมูล…</div></div><div class="note" id="metricNote">รายการที่มีคำว่า “ประมาณ / ราว / กว่า / ไม่แน่นอน / ระบุไม่ชัด” จะถูกแยกเป็นรอตรวจสอบและไม่นำไปรวมยอดยืนยัน</div></section>
 <section class="card"><h2>📈 เปรียบเทียบกับช่วงเวลาก่อนหน้า</h2><div class="desc" id="compareLabel">จำนวนเหตุการณ์และผู้ต้องหา • เทียบช่วงเวลาที่มีจำนวนวันเท่ากัน</div><div id="compareChart"><div class="empty">กำลังคำนวณ…</div></div></section>
 <section class="card"><h2>🧭 สรุปตามอำเภอ</h2><div class="tablewrap"><table><thead><tr><th>อำเภอ</th><th>เหตุการณ์</th><th>ผู้ต้องหา*</th><th>มี GPS</th></tr></thead><tbody id="districtRows"><tr><td colspan="4" class="empty">กำลังโหลด…</td></tr></tbody></table></div><div class="desc">* ผู้ต้องหาไม่นับรายการที่รอตรวจสอบหรือมีแหล่งข้อมูลขัดแย้ง</div></section>
@@ -91,7 +93,17 @@ function localDate(d){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ba
 function dateObject(key){return new Date(key+'T00:00:00+07:00')}
 function dateNum(key){const a=key.split('-').map(Number);return Math.floor(Date.UTC(a[0],a[1]-1,a[2])/86400000)}
 function eventDate(e){const d=new Date(e.event_datetime||e.created_at||'');return Number.isNaN(d.getTime())?null:localDate(d)}
-function periodRange(){const p=$('period').value,today=localDate(new Date());if(p==='all')return{start:null,end:null};if(p==='custom')return{start:$('from').value||null,end:$('to').value||null};const n=Number(p),startKey=new Date((dateNum(today)-n+1)*86400000).toISOString().slice(0,10);return{start:startKey,end:today}}
+function dateKeyFromNum(n){const d=new Date(n*86400000);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}
+function periodRange(){
+ const p=$('period').value,ref=$('from').value||localDate(new Date());
+ if(p==='all')return{start:null,end:null,mode:p};
+ if(p==='custom')return{start:$('from').value||null,end:$('to').value||null,mode:p};
+ const n=dateNum(ref);
+ if(p==='daily')return{start:ref,end:ref,mode:p};
+ if(p==='weekly'){const weekday=new Date(ref+'T00:00:00Z').getUTCDay(),monday=n-((weekday+6)%7);return{start:dateKeyFromNum(monday),end:dateKeyFromNum(monday+6),mode:p};}
+ if(p==='monthly'){const d=new Date(ref+'T00:00:00Z'),start=ref.slice(0,8)+'01',end=dateKeyFromNum(Math.floor(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)/86400000));return{start,end,mode:p};}
+ return{start:ref,end:ref,mode:p};
+}
 function inRange(e,r){const d=eventDate(e);return !!d&&(!r.start||d>=r.start)&&(!r.end||d<=r.end)}
 function setStatus(message,kind){$('status').textContent=message;$('status').className='status'+(kind?' '+kind:'')}
 async function fetchThreats(){
@@ -166,9 +178,9 @@ function renderMetricChart(list){
  const max=Math.max(1,...list.map(x=>x.total));$('metricsChart').innerHTML=list.length?list.map(x=>'<div class="chartrow"><div>'+esc(x.name)+' <span class="muted">('+esc(x.unit)+')</span><br><small class="muted">'+esc(SOURCE_LABEL[x.source]||x.source)+'</small></div><div class="track"><div class="bar" style="width:'+Math.max(1,x.total/max*100)+'%"></div></div><div class="chartvalue">'+fmt(x.total)+'<br><small class="muted">'+fmt(x.events.size)+' เหตุการณ์</small></div></div>').join(''):'<div class="empty">ไม่มีข้อมูลปริมาณของกลางที่ยืนยันได้ในช่วงเวลานี้</div>';}
 function compareValue(now,prev){if(prev===0)return now===0?'0%':'เพิ่มจาก 0 (คำนวณ % ไม่ได้)';const d=(now-prev)/prev*100;return(d>0?'+':'')+d.toFixed(1)+'%'}
 function renderCompare(rows,t,r){
- if(!r.start||!r.end){$('compareChart').innerHTML='<div class="empty">เลือกช่วงรายวัน / 7 / 14 / 30 วัน หรือกำหนดเอง เพื่อเปรียบเทียบกับช่วงก่อนหน้า</div>';return;}
- const days=dateNum(r.end)-dateNum(r.start)+1;if(days<1){$('compareChart').innerHTML='<div class="note">กรุณาตรวจสอบช่วงวันที่อีกครั้ง</div>';return;}
- const prevEnd=dateNum(r.start)-1,prevStart=prevEnd-days+1,prevStartKey=new Date(prevStart*86400000).toISOString().slice(0,10),prevEndKey=new Date(prevEnd*86400000).toISOString().slice(0,10);
+ const previous=previousRange(r);
+ if(!previous){$('compareChart').innerHTML='<div class="empty">ไม่มีช่วงก่อนหน้าให้เปรียบเทียบ</div>';return;}
+ const prevStartKey=previous.start,prevEndKey=previous.end;
  const prevRows=events.filter(e=>{const d=eventDate(e);return d&&d>=prevStartKey&&d<=prevEndKey}),pt=totals(prevRows);
  const vals=[['เหตุการณ์',rows.length,prevRows.length],['ผู้ต้องหา',t.suspects,pt.suspects]];
  const nowMetrics=aggregateConfirmed(t.confirmed),previousMetrics=aggregateConfirmed(pt.confirmed);
@@ -205,10 +217,33 @@ function renderMap(rows){
  if(pts.length){map.fitBounds(pts,{padding:[18,18],maxZoom:11});$('mapStatus').textContent='แสดง '+fmt(pts.length)+' เหตุการณ์ที่มีพิกัด GPS จริง';}else{map.setView([16.54,104.72],9);$('mapStatus').textContent='ไม่มีเหตุการณ์ที่มีพิกัด GPS ในช่วงเวลาที่เลือก';}
  setTimeout(()=>map.invalidateSize(),120);
 }
+function previousRange(r){
+ if(!r.start||!r.end)return null;
+ const mode=r.mode||$('period').value;
+ if(mode==='daily'){const n=dateNum(r.start)-1,k=dateKeyFromNum(n);return{start:k,end:k};}
+ if(mode==='weekly'){const s=dateNum(r.start)-7,e=dateNum(r.end)-7;return{start:dateKeyFromNum(s),end:dateKeyFromNum(e)};}
+ if(mode==='monthly'){const d=new Date(r.start+'T00:00:00Z'),py=d.getUTCFullYear(),pm=d.getUTCMonth()-1,ps=new Date(Date.UTC(py,pm,1)),pe=new Date(Date.UTC(py,pm+1,0));return{start:dateKeyFromNum(Math.floor(ps.getTime()/86400000)),end:dateKeyFromNum(Math.floor(pe.getTime()/86400000))};}
+ const days=dateNum(r.end)-dateNum(r.start)+1,pe=dateNum(r.start)-1;return{start:dateKeyFromNum(pe-days+1),end:dateKeyFromNum(pe)};
+}
+function renderPeriodHeader(r){
+ const labels={daily:'รายงานประจำวัน',weekly:'รายงานประจำสัปดาห์',monthly:'รายงานประจำเดือน',custom:'รายงานตามช่วงวันที่',all:'รายงานข้อมูลทั้งหมด'};
+ $('reportHeading').textContent=labels[r.mode]||'รายงานสถานการณ์';
+ $('reportRange').textContent=r.start&&r.end?'ช่วงรายงาน: '+r.start+' ถึง '+r.end:'ช่วงรายงาน: ข้อมูลทั้งหมด';
+ const prev=previousRange(r);
+ $('reportComparison').textContent=prev?'เปรียบเทียบรอบก่อนหน้า: '+prev.start+' ถึง '+prev.end:'ไม่มีช่วงเปรียบเทียบสำหรับข้อมูลทั้งหมด';
+}
+function renderPeriodTrend(rows,r){
+ if(!r.start||!r.end){$('periodTrend').innerHTML='<div class="empty">เลือกประเภทรายงานรายวัน รายสัปดาห์ หรือรายเดือน เพื่อดูแนวโน้มตามวัน</div>';return;}
+ const count=Math.max(1,dateNum(r.end)-dateNum(r.start)+1),byDay=new Map();
+ for(const e of rows){const d=eventDate(e);if(d)byDay.set(d,(byDay.get(d)||0)+1);}
+ const days=Array.from({length:count},(_,i)=>dateKeyFromNum(dateNum(r.start)+i));
+ const max=Math.max(1,...days.map(d=>byDay.get(d)||0));
+ $('periodTrend').innerHTML=days.map(d=>'<div class="chartrow"><div>'+esc(d)+'</div><div class="track"><div class="bar" style="width:'+((byDay.get(d)||0)/max*100)+'%"></div></div><div class="chartvalue">'+fmt(byDay.get(d)||0)+' เหตุ</div></div>').join('');
+}
 function render(){
  const r=periodRange();if(r.start&&r.end&&r.start>r.end){setStatus('วันที่เริ่มต้นต้องไม่อยู่หลังวันที่สิ้นสุด','error');return;}
  if($('period').value==='custom'&&(!r.start||!r.end)){setStatus('กรุณาระบุวันที่เริ่มต้นและวันที่สิ้นสุด','error');return;}
- const rows=selectedRows(r),t=totals(rows);renderKpis(rows,t);renderMetricChart(aggregateConfirmed(t.confirmed));renderCompare(rows,t,r);renderDistricts(rows,t);renderTypes(rows);renderEvents(rows);renderDetails(t);renderMap(rows);
+ const rows=selectedRows(r),t=totals(rows);renderPeriodHeader(r);renderPeriodTrend(rows,r);renderKpis(rows,t);renderMetricChart(aggregateConfirmed(t.confirmed));renderCompare(rows,t,r);renderDistricts(rows,t);renderTypes(rows);renderEvents(rows);renderDetails(t);renderMap(rows);
  const conflicts=t.conflictGroups,pending=t.pending;
  $('metricNote').textContent='ข้อมูลยืนยันได้ '+fmt(t.confirmed.length)+' รายการ • รอตรวจสอบ '+fmt(pending)+' รายการ • กลุ่มข้อมูลต่างแหล่ง '+fmt(conflicts)+' กลุ่ม • ไม่มีการรวมยอดข้าม source_type';
 }
@@ -222,9 +257,18 @@ function exportCSV(){
  for(const m of t.all){const e=rows.find(x=>String(x.id)===String(m.threat_id));const verification=m._pending?'PENDING':m._conflict?'SOURCE_CONFLICT':'CONFIRMED';out.push(['METRIC',r.start||'ทั้งหมด',r.end||'ทั้งหมด',m.threat_id,e?.title||'',e?.threat_type||'',e?.district||'',e?.subdistrict||'',e?.threat_level||'',e?.latitude??'',e?.longitude??'',m.metric_name,m.metric_type,m.value_numeric,m.unit,verification,m.source_type,m.source_record_id,m.source_field,m.source_note]);}
  const csv='\ufeff'+out.map(row=>row.map(csvCell).join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ISOC_MDH72_Situation_Report_'+localDate(new Date())+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-$('period').addEventListener('change',()=>{const custom=$('period').value==='custom';$('from').disabled=!custom;$('to').disabled=!custom;});
+function syncPeriodControls(){
+ const p=$('period').value,custom=p==='custom',all=p==='all';
+ $('fromLabel').firstChild.textContent=custom?'ตั้งแต่ ':all?'วันที่อ้างอิง ':'วันที่อ้างอิง ';
+ $('from').disabled=all;$('toLabel').hidden=!custom;$('to').disabled=!custom;
+ $('from').value=$('from').value||localDate(new Date());
+ if(!custom)$('to').value='';
+}
+$('period').addEventListener('change',()=>{syncPeriodControls();render();});
+$('from').addEventListener('change',()=>{if($('period').value!=='custom')render();});
+$('to').addEventListener('change',()=>{if($('period').value==='custom')render();});
 $('apply').addEventListener('click',render);$('refresh').addEventListener('click',load);$('print').addEventListener('click',()=>window.print());$('export').addEventListener('click',exportCSV);$('back').addEventListener('click',()=>location.href='../ISOC6_TREND14_PERIODS_FINAL_QA(1).html');
-load();
+syncPeriodControls();load();
 })();
 </script>
 </body>
