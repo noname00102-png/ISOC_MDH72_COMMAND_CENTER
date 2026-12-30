@@ -1,2 +1,14 @@
 [build]
   publish = "."
+
+# Canonical clean URL: serve the retained HTML artifact without exposing "(1)".
+[[redirects]]
+  from = "/isoc6_trend14_periods_final_qa"
+  to = "/ISOC6_TREND14_PERIODS_FINAL_QA(1).html"
+  status = 200
+
+# Legacy URL: permanently redirect to the clean canonical URL.
+[[redirects]]
+  from = "/isoc6_trend14_periods_final_qa(1)"
+  to = "/isoc6_trend14_periods_final_qa"
+  status = 301
